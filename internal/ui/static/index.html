@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Qrypton — Adaptive PQ VPN</title>
+	<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100">
+	<div class="min-h-screen px-6 py-10">
+		<div class="max-w-5xl mx-auto space-y-8">
+			<header class="flex flex-col gap-2">
+				<div class="flex items-center gap-3 text-sm uppercase tracking-[0.3em] text-slate-500">
+					<span class="h-px w-8 bg-slate-700"></span>
+					Qrypton · Adaptive PQ VPN
+				</div>
+				<div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+					<div>
+						<h1 class="text-3xl font-semibold text-white">Live tunnel orchestration dashboard</h1>
+						<p class="text-slate-400 text-sm mt-1">Monitor the adaptive engine, sensed context, and protocol decisions in real time.</p>
+					</div>
+					<div class="flex gap-2 items-center">
+						<div id="statusBadge" class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-slate-700 bg-slate-900">
+							<div id="statusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></div>
+							<div class="text-sm leading-none">
+								<div id="statusText" class="font-medium text-white">Checking...</div>
+								<div id="statusSub" class="text-xs text-slate-400">Awaiting signal</div>
+							</div>
+						</div>
+						<span id="protocolBadge" class="text-xs uppercase tracking-widest px-3 py-2 rounded-full border border-slate-800 bg-slate-900 text-slate-300">—</span>
+					</div>
+				</div>
+			</header>
+
+			<div class="grid gap-6 md:grid-cols-12">
+				<section class="md:col-span-7 space-y-6">
+					<div class="rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900/80 to-slate-950 p-6 shadow-lg shadow-slate-900/60">
+						<div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+							<div>
+								<p class="text-xs uppercase text-slate-500">Active server</p>
+								<p id="serverHeadline" class="text-xl font-semibold text-white">—</p>
+							</div>
+							<div class="text-right">
+								<p class="text-xs uppercase text-slate-500">Split tunneling</p>
+								<span id="splitBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-medium border border-slate-700 text-slate-200">—</span>
+							</div>
+						</div>
+						<div class="grid grid-cols-3 gap-4 mt-8 text-center text-sm">
+							<div class="rounded-xl border border-slate-800/60 bg-slate-950/40 px-3 py-4">
+								<p class="uppercase text-[11px] tracking-wide text-slate-500">Latency</p>
+								<p id="metricLatency" class="text-2xl font-semibold text-white mt-1">—</p>
+							</div>
+							<div class="rounded-xl border border-slate-800/60 bg-slate-950/40 px-3 py-4">
+								<p class="uppercase text-[11px] tracking-wide text-slate-500">Packet loss</p>
+								<p id="metricLoss" class="text-2xl font-semibold text-white mt-1">—</p>
+							</div>
+							<div class="rounded-xl border border-slate-800/60 bg-slate-950/40 px-3 py-4">
+								<p class="uppercase text-[11px] tracking-wide text-slate-500">Active app</p>
+								<p id="metricApp" class="text-2xl font-semibold text-white mt-1">—</p>
+							</div>
+						</div>
+					</div>
+
+					<div class="rounded-2xl border border-slate-800 bg-slate-950/80 p-6 space-y-6">
+						<div class="flex items-center justify-between">
+							<div>
+								<p class="text-xs uppercase text-slate-500">Adaptive decision</p>
+								<p class="text-lg font-semibold text-white" id="decisionSummary">Awaiting engine output</p>
+							</div>
+							<p class="text-xs text-slate-500">Updated <span id="lastUpdated">—</span></p>
+						</div>
+						<div class="grid gap-4 sm:grid-cols-2">
+							<div class="rounded-xl border border-slate-800/80 bg-slate-900/40 p-4">
+								<p class="text-xs uppercase text-slate-500 mb-2">Protocol</p>
+								<p id="dProtocol" class="text-xl font-semibold text-white">—</p>
+							</div>
+							<div class="rounded-xl border border-slate-800/80 bg-slate-900/40 p-4">
+								<p class="text-xs uppercase text-slate-500 mb-2">Server endpoint</p>
+								<p id="dServer" class="text-xl font-semibold break-all text-white">—</p>
+							</div>
+						</div>
+						<div class="rounded-xl border border-slate-800/80 bg-slate-900/40 p-4">
+							<p class="text-xs uppercase text-slate-500 mb-3">Tunnel health</p>
+							<div class="space-y-4">
+								<div>
+									<div class="flex justify-between text-xs mb-1">
+										<span>Latency budget</span>
+										<span id="latencyLabel">—</span>
+									</div>
+									<div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+										<div id="latencyBar" class="h-full bg-emerald-400 transition-all duration-500 ease-out" style="width:0%"></div>
+									</div>
+								</div>
+								<div>
+									<div class="flex justify-between text-xs mb-1">
+										<span>Loss threshold</span>
+										<span id="lossLabel">—</span>
+									</div>
+									<div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+										<div id="lossBar" class="h-full bg-cyan-400 transition-all duration-500 ease-out" style="width:0%"></div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</section>
+
+				<section class="md:col-span-5 space-y-6">
+					<div class="rounded-2xl border border-slate-800 bg-slate-950/80 p-6 space-y-4">
+						<div class="flex items-center justify-between">
+							<div>
+								<p class="text-xs uppercase text-slate-500">Sensed context</p>
+								<p class="text-lg font-semibold text-white">Live telemetry</p>
+							</div>
+							<span id="contextBadge" class="text-xs uppercase tracking-widest px-3 py-1.5 rounded-full border border-slate-800 bg-slate-900 text-slate-300">—</span>
+						</div>
+						<ul class="space-y-3 text-sm">
+							<li class="flex items-center justify-between border-b border-slate-800/60 pb-3">
+								<span class="text-slate-400">Network</span>
+								<span id="cNetwork" class="font-medium text-white">—</span>
+							</li>
+							<li class="flex items-center justify-between border-b border-slate-800/60 pb-3">
+								<span class="text-slate-400">Latency</span>
+								<span id="cLatency" class="font-medium text-white">—</span>
+							</li>
+							<li class="flex items-center justify-between border-b border-slate-800/60 pb-3">
+								<span class="text-slate-400">Packet loss</span>
+								<span id="cLoss" class="font-medium text-white">—</span>
+							</li>
+							<li class="flex items-center justify-between border-b border-slate-800/60 pb-3">
+								<span class="text-slate-400">Active app</span>
+								<span id="cApp" class="font-medium text-white">—</span>
+							</li>
+							<li class="flex items-center justify-between">
+								<span class="text-slate-400">Firewall</span>
+								<span id="cFirewall" class="font-medium text-white">—</span>
+							</li>
+						</ul>
+					</div>
+
+					<div class="rounded-2xl border border-slate-800 bg-slate-950/80 p-6 space-y-4">
+						<div class="flex items-center justify-between">
+							<div>
+								<p class="text-xs uppercase text-slate-500">Manual control</p>
+								<p class="text-lg font-semibold text-white">CLI orchestrated</p>
+							</div>
+							<span class="text-[11px] uppercase tracking-widest px-3 py-1.5 rounded-full border border-slate-800 bg-slate-900 text-slate-400">Automation First</span>
+						</div>
+						<p class="text-sm text-slate-400">Connections are governed by the adaptive engine. CLI clients remain the source of truth for now; UI controls will attach once management APIs are exposed.</p>
+						<div class="flex gap-3">
+							<button disabled class="flex-1 px-4 py-2 rounded-xl border border-emerald-700/70 bg-emerald-600/20 text-emerald-200 text-sm font-medium disabled:opacity-70">Connect</button>
+							<button disabled class="flex-1 px-4 py-2 rounded-xl border border-rose-700/70 bg-rose-600/20 text-rose-200 text-sm font-medium disabled:opacity-70">Disconnect</button>
+						</div>
+					</div>
+				</section>
+			</div>
+		</div>
+	</div>
+
+	<script>
+		async function fetchStatus() {
+			try {
+				const res = await fetch('/api/status', { cache: 'no-store' });
+				const data = await res.json();
+				const statusDot = document.getElementById('statusDot');
+				const statusText = document.getElementById('statusText');
+				const statusSub = document.getElementById('statusSub');
+				const protocolBadge = document.getElementById('protocolBadge');
+				const splitBadge = document.getElementById('splitBadge');
+				const serverHeadline = document.getElementById('serverHeadline');
+				const decisionSummary = document.getElementById('decisionSummary');
+				const lastUpdated = document.getElementById('lastUpdated');
+				const dProtocol = document.getElementById('dProtocol');
+				const dServer = document.getElementById('dServer');
+				const cNetwork = document.getElementById('cNetwork');
+				const cLatency = document.getElementById('cLatency');
+				const cLoss = document.getElementById('cLoss');
+				const cApp = document.getElementById('cApp');
+				const cFirewall = document.getElementById('cFirewall');
+				const contextBadge = document.getElementById('contextBadge');
+				const metricLatency = document.getElementById('metricLatency');
+				const metricLoss = document.getElementById('metricLoss');
+				const metricApp = document.getElementById('metricApp');
+				const latencyBar = document.getElementById('latencyBar');
+				const lossBar = document.getElementById('lossBar');
+				const latencyLabel = document.getElementById('latencyLabel');
+				const lossLabel = document.getElementById('lossLabel');
+
+				if (data.connected) {
+					statusDot.classList.remove('bg-amber-400', 'bg-rose-500');
+					statusDot.classList.add('bg-emerald-400');
+					statusText.textContent = 'Connected';
+					statusSub.textContent = 'Tunnel healthy';
+				} else {
+					statusDot.classList.remove('bg-emerald-400', 'bg-rose-500');
+					statusDot.classList.add('bg-amber-400');
+					statusText.textContent = 'Idle';
+					statusSub.textContent = 'Awaiting CLI session';
+				}
+
+				if (data.decision) {
+					const protocol = data.decision.protocol || '—';
+					const server = data.decision.serverEndpoint || '—';
+					const split = !!data.decision.splitTunnel;
+
+					decisionSummary.textContent = `${protocol.toUpperCase()} · ${split ? 'Split tunnel' : 'Full tunnel'}`;
+					dProtocol.textContent = protocol;
+					dServer.textContent = server;
+					serverHeadline.textContent = server;
+
+					protocolBadge.textContent = protocol.toUpperCase();
+
+					splitBadge.textContent = split ? 'On' : 'Off';
+					splitBadge.classList.toggle('border-emerald-600', split);
+					splitBadge.classList.toggle('text-emerald-200', split);
+					splitBadge.classList.toggle('border-slate-700', !split);
+					splitBadge.classList.toggle('text-slate-200', !split);
+				}
+
+				if (data.context) {
+					const ctx = data.context;
+					const latency = typeof ctx.latencyMs === 'number' ? `${ctx.latencyMs} ms` : '—';
+					const lossValue = typeof ctx.packetLoss === 'number' ? (ctx.packetLoss * 100).toFixed(1) + '%' : '—';
+
+					cNetwork.textContent = ctx.networkType || '—';
+					cLatency.textContent = latency;
+					cLoss.textContent = lossValue;
+					cApp.textContent = ctx.activeApp || '—';
+					cFirewall.textContent = ctx.firewall ? 'detected' : 'clear';
+					contextBadge.textContent = (ctx.networkType || 'context').toUpperCase();
+
+					metricLatency.textContent = latency;
+					metricLoss.textContent = lossValue;
+					metricApp.textContent = ctx.activeApp || '—';
+
+					const latencyPct = Math.max(0, Math.min(100, ((ctx.latencyMs || 0) / 200) * 100));
+					const lossPct = Math.max(0, Math.min(100, (ctx.packetLoss || 0) * 400));
+					latencyBar.style.width = latencyPct + '%';
+					lossBar.style.width = lossPct + '%';
+					latencyLabel.textContent = latency;
+					lossLabel.textContent = lossValue;
+				}
+
+				lastUpdated.textContent = new Date().toLocaleTimeString();
+			} catch (e) {
+				console.error(e);
+			}
+		}
+
+		setInterval(fetchStatus, 1000);
+		fetchStatus();
+	</script>
+</body>
+</html>
+
+
+
